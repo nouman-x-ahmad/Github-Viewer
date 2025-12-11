@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repo-Git Reader ☁️</title>
+    <!-- Tailwind CSS load hotey huai-->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SVG elemeent load  -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Custom CSS for the cartoon look and font -->
+    <style>
+        /* Import a playful Google Font */
+        @import url('https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Balsamiq Sans', cursive;
+            background-color: #f7e1f4;
+            /* Pastel Pink Background */
+        }
+
+        .cartoon-shadow {
+            /* Create a lifted, cartoon shadow effect */
+            box-shadow: 10px 10px 0px #ff69b4;
+            /* Hot Pink Shadow */
+        }
+
+        .repo-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .repo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Style for the button press effect */
+        #fetch-button:active,
+        #download-button:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* Responsive width for the cartoon container */
+        @media (min-width: 640px) {
+            #main-container {
+                max-width: 900px;
+                /* Slightly wider to accommodate insights */
+            }
+        }
+
+        /* Default modal content sizing */
+        #report-content {
+            /* Removed max-height: 90vh to prevent clipping issues during print */
+            max-width: 4xl;
+            max-height: 90vh;
+            /* Keep for screen viewing */
+            overflow-y: auto;
+            /* Keep for screen viewing */
+        }
+
+
+        /* --- Print Styling for Report Modal --- */
+        @media print {
+
+            /* Ensuring the body and HTML don't impose height limits */
+            html,
+            body {
+                height: auto !important;
+                overflow: visible !important;
+            }
+
+            /* Hide everything except the report modal content */
+            body>*:not(#report-modal-overlay) {
+                display: none !important;
+            }
+
+            #report-modal-overlay {
+                /* Make the modal full screen for printing */
+                position: absolute !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                display: block !important;
+                /* Use block to allow content to flow naturally */
+                background: none !important;
+                /* Remove background overlay */
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            #report-content {
+                /* Reset height and overflow for printing */
+                box-shadow: none !important;
+                border: none !important;
+                height: auto !important;
+                /* Ensure full content height */
+                overflow: visible !important;
+                /* Ensure content is not hidden */
+                padding: 1in !important;
+                /* Standard print margin */
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+            }
+
+            /* Hide the close and print buttons in the print view */
+            .print-hidden {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="p-4 flex flex-col items-center min-h-screen">
+
+    <!-- Main Cartoon Container (Repo-Cloud) -->
+    <div id="main-container"
+        class="w-full bg-white border-8 border-gray-900 rounded-[3rem] p-6 md:p-10 my-8 cartoon-shadow">
+
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-indigo-600 mb-2">
+                <i data-lucide="cloud"></i> Repo-Git Reader
+            </h1>
+            <p class="text-gray-600 text-lg">Input a GitHub link or username to start the data download!</p>
+        </header>
+
+        <!-- Input Area -->
+        <div class="flex flex-col sm:flex-row gap-4 mb-8">
+            <input type="text" id="github-input" placeholder="e.g., https://github.com/google or google"
+                class="flex-grow p-3 border-4 border-gray-900 rounded-2xl text-lg focus:ring-4 focus:ring-yellow-400 focus:border-yellow-400 outline-none">
+
+            <button id="fetch-button"
+                class="flex-shrink-0 bg-green-400 hover:bg-green-500 text-gray-900 font-bold py-3 px-6 rounded-2xl border-4 border-gray-900 transition duration-150 ease-in-out">
+                <div class="flex items-center justify-center">
+                    <i data-lucide="download-cloud" class="w-6 h-6 mr-2"></i>
+                    Fetch Data!
+                </div>
+            </button>
+        </div>
+
+        <!-- Notification/Loading Area -->
+        <div id="message-box"
+            class="hidden text-center p-4 bg-yellow-100 border-4 border-yellow-500 rounded-xl text-yellow-800 mb-6 transition duration-300">
+            <!-- Messages or loading indicator appears here -->
+        </div>
+
+        <!-- Profile & Repo Display Area -->
+        <div id="display-area" class="hidden">
+
+            <!-- User Profile Card -->
+            <section id="user-profile" class="bg-blue-200 p-6 rounded-3xl border-4 border-gray-900 cartoon-shadow mb-8">
+                <div class="flex flex-col md:flex-row items-center space-y-4 md:space-y-0 md:space-x-6">
+                    <img id="avatar" src="https://placehold.co/100x100/333/fff?text=?" alt="GitHub Avatar"
+                        class="w-28 h-28 rounded-full border-4 border-gray-900 object-cover bg-white">
+
+                    <div class="text-center md:text-left">
+                        <h2 id="user-name" class="text-3xl font-extrabold text-gray-900">User Name</h2>
+                        <p id="user-bio" class="text-lg text-gray-700 mt-1 italic">User Bio/Description goes here.</p>
+                        <div class="flex justify-center md:justify-start space-x-4 mt-3 text-sm font-semibold">
+                            <span id="followers"
+                                class="bg-purple-400 text-gray-900 px-3 py-1 rounded-full border-2 border-gray-900">
+                                <i data-lucide="users" class="inline-block w-4 h-4"></i> 0 Followers
+                            </span>
+                            <span id="public-repos"
+                                class="bg-pink-400 text-gray-900 px-3 py-1 rounded-full border-2 border-gray-900">
+                                <i data-lucide="folder-open" class="inline-block w-4 h-4"></i> 0 Repos
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Developer Insights Section -->
+            <section class="mt-8">
+                <h3 class="text-3xl font-bold text-gray-900 mb-4 text-center">
+                    <i data-lucide="sparkles" class="inline-block w-6 h-6 text-yellow-500"></i> Developer Insights
+                </h3>
+                <div id="insights-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+
+                    <!-- Insight 1: Developer DNA (Top Language) -->
+                    <div id="insight-dna"
+                        class="relative p-4 bg-red-100 rounded-2xl border-4 border-red-500 text-center cartoon-shadow">
+                        <button onclick="showInsightInfo('insight-dna')"
+                            class="absolute top-2 right-2 text-red-600 hover:text-red-800 transition p-1 rounded-full">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        </button>
+                        <i data-lucide="gem" class="w-8 h-8 mx-auto text-red-600 mb-1"></i>
+                        <p class="text-xs font-semibold text-gray-700">Developer DNA</p>
+                        <p id="insight-dna-value" class="text-lg font-bold text-red-900">N/A</p>
+                    </div>
+
+                    <!-- Insight 2: Activity Meter -->
+                    <div id="insight-activity"
+                        class="relative p-4 bg-green-100 rounded-2xl border-4 border-green-500 text-center cartoon-shadow">
+                        <button onclick="showInsightInfo('insight-activity')"
+                            class="absolute top-2 right-2 text-green-600 hover:text-green-800 transition p-1 rounded-full">
+                            <i data-lucide="zap" class="w-4 h-4"></i>
+                        </button>
+                        <i data-lucide="zap" class="w-8 h-8 mx-auto text-green-600 mb-1"></i>
+                        <p class="text-xs font-semibold text-gray-700">Activity Meter</p>
+                        <p id="insight-activity-value" class="text-lg font-bold text-green-900">N/A</p>
+                    </div>
+
+                    <!-- Insight 3: Idea Factory (Originality) -->
+                    <div id="insight-originality"
+                        class="relative p-4 bg-yellow-100 rounded-2xl border-4 border-yellow-500 text-center cartoon-shadow">
+                        <button onclick="showInsightInfo('insight-originality')"
+                            class="absolute top-2 right-2 text-yellow-600 hover:text-yellow-800 transition p-1 rounded-full">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        </button>
+                        <i data-lucide="lightbulb" class="w-8 h-8 mx-auto text-yellow-600 mb-1"></i>
+                        <p class="text-xs font-semibold text-gray-700">Idea Factory</p>
+                        <p id="insight-originality-value" class="text-lg font-bold text-yellow-900">N/A</p>
+                    </div>
+
+                    <!-- Insight 4: Avg. Project Weight -->
+                    <div id="insight-weight"
+                        class="relative p-4 bg-purple-100 rounded-2xl border-4 border-purple-500 text-center cartoon-shadow">
+                        <button onclick="showInsightInfo('insight-weight')"
+                            class="absolute top-2 right-2 text-purple-600 hover:text-purple-800 transition p-1 rounded-full">
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        </button>
+                        <i data-lucide="archive" class="w-8 h-8 mx-auto text-purple-600 mb-1"></i>
+                        <p class="text-xs font-semibold text-gray-700">Avg. Project Weight</p>
+                        <p id="insight-weight-value" class="text-lg font-bold text-purple-900">N/A</p>
+                    </div>
+                </div>
+            </section>
+            <!-- End Developer Insights Section -->
+
+            <!-- Language Filter -->
+            <div id="language-filter-container"
+                class="mt-8 mb-8 p-4 bg-gray-100 rounded-2xl border-4 border-gray-900 cartoon-shadow flex flex-col sm:flex-row sm:items-center">
+                <label for="language-filter" class="text-lg font-bold text-gray-900 mr-4 mb-2 sm:mb-0">
+                    <i data-lucide="code" class="inline-block w-5 h-5"></i> Filter by Language:
+                </label>
+                <select id="language-filter"
+                    class="p-2 border-4 border-gray-900 rounded-xl text-md bg-white w-full sm:w-1/2 focus:ring-4 focus:ring-yellow-400 focus:border-yellow-400 outline-none">
+                    <option value="">-- All Languages --</option>
+                    <!-- Options will be populated by JS -->
+                </select>
+            </div>
+
+
+            <!-- Repositories List -->
+            <section class="mt-8">
+                <h3 class="text-3xl font-bold text-gray-900 mb-4 text-center">
+                    <span id="repo-count">0</span> Recent Repositories
+                </h3>
+                <div id="repos-list" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Repo cards will be injected here -->
+                </div>
+            </section>
+
+            <!-- Pagination Controls -->
+            <div id="pagination-controls"
+                class="flex justify-between items-center mt-6 p-4 bg-white rounded-xl border-4 border-gray-900">
+                <button id="prev-page" onclick="changePage(-1)" disabled
+                    class="bg-blue-400 hover:bg-blue-500 text-gray-900 font-bold py-2 px-4 rounded-xl border-4 border-gray-900 transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed active:translate-y-1 active:shadow-none">
+                    <i data-lucide="arrow-left" class="w-5 h-5 inline-block mr-1"></i> Prev
+                </button>
+
+                <span id="page-status" class="text-lg font-bold text-gray-700">Page 1 of 1</span>
+
+                <button id="next-page" onclick="changePage(1)" disabled
+                    class="bg-blue-400 hover:bg-blue-500 text-gray-900 font-bold py-2 px-4 rounded-xl border-4 border-gray-900 transition duration-150 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed active:translate-y-1 active:shadow-none">
+                    Next <i data-lucide="arrow-right" class="w-5 h-5 inline-block ml-1"></i>
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Floating Download Icon (visible when display-area is not hidden) -->
+    <button id="download-button" onclick="openReportModal()"
+        class="print-hidden fixed bottom-6 right-6 p-4 bg-pink-500 hover:bg-pink-600 text-white rounded-full border-4 border-gray-900 cartoon-shadow transition duration-150 z-40 hidden disabled:opacity-50 disabled:cursor-not-allowed"
+        title="Download Developer Report (PDF)">
+        <i data-lucide="file-text" class="w-7 h-7"></i>
+    </button>
+
+
+    <!-- GLOBAL INFO MODAL (Hidden by default - for insights info) -->
+    <div id="info-modal-overlay"
+        class="fixed inset-0 bg-gray-900 bg-opacity-70 hidden items-center justify-center z-50 p-4">
+        <div id="info-modal-content"
+            class="bg-white p-6 rounded-3xl border-4 border-gray-900 cartoon-shadow max-w-lg w-full">
+            <h3 id="modal-title" class="text-2xl font-bold text-indigo-600 mb-3 border-b-2 pb-2 border-gray-200"></h3>
+            <p id="modal-description" class="text-gray-700 mb-3"></p>
+            <p class="text-sm font-semibold text-gray-800 mt-4">Calculation Method:</p>
+            <p id="modal-calculation" class="text-sm text-gray-600 italic"></p>
+            <button onclick="hideInsightInfo()"
+                class="mt-6 w-full bg-pink-400 hover:bg-pink-500 text-gray-900 font-bold py-2 rounded-xl border-4 border-gray-900 transition duration-150 active:translate-y-1 active:shadow-none">
+                Got It!
+            </button>
+        </div>
+    </div>
+    <!-- END GLOBAL INFO MODAL -->
+
+    <!-- REPORT GENERATION MODAL (Hidden by default) -->
+    <div id="report-modal-overlay"
+        class="fixed inset-0 bg-gray-900 bg-opacity-70 hidden items-center justify-center z-50 p-4">
+        <!-- Removed max-height from class below; print CSS handles height -->
+        <div id="report-content"
+            class="bg-white p-8 rounded-3xl border-4 border-gray-900 cartoon-shadow max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+
+            <!-- Close Button & Print Button (Print Hidden) -->
+            <div class="flex justify-end space-x-2 print-hidden mb-4">
+                <button onclick="printReport()"
+                    class="bg-green-400 hover:bg-green-500 text-gray-900 font-bold py-2 px-4 rounded-xl border-4 border-gray-900 transition active:translate-y-1 active:shadow-none flex items-center">
+                    <i data-lucide="printer" class="w-5 h-5 mr-2"></i> Save Report (PDF/Print)
+                </button>
+                <button onclick="closeReportModal()" class="text-gray-900 hover:text-red-600 transition">
+                    <i data-lucide="x" class="w-8 h-8"></i>
+                </button>
+            </div>
+
+            <!-- Report Body Injected Here -->
+            <div id="report-body">
+                <!-- Data will be populated here -->
+            </div>
+
+        </div>
+    </div>
+    <!-- END REPORT GENERATION MODAL -->
+
+
+    <!-- Footer -->
+    <footer class="mt-auto text-center p-4 text-gray-600 text-sm">
+        <p>Built with love by Nouman Ahmad</p>
+    </footer>
+
+    <script>
+        // constant for the API base URL
+        const API_BASE = 'https://api.github.com';
+        // Max repos to fetch ..
+        const MAX_REPOS = 50;
+        const REPOS_PER_PAGE = 6; // max no of repos it will load per page
+
+        let allRepos = []; // Global variable to store all fetched repos
+        let userData = {}; // Global variable to store user data
+        let currentPage = 1; // state for current page
+
+        // --- INSIGHT DEFINITIONS ---
+        const insightDefinitions = {
+            'insight-dna': {
+                title: 'Developer DNA (Top Language)',
+                description: 'This metric identifies the programming language you use most frequently across your public repositories, giving insight into your core development expertise.',
+                calculation: 'Calculated by counting the primary language of every fetched repository and selecting the one with the highest count.'
+            },
+            'insight-activity': {
+                title: 'Activity Meter',
+                description: 'This is a measure of your profile\'s freshness, showing how recently you have contributed code to GitHub.',
+                calculation: 'Calculated by finding the date of the single most recent push (commit) across all fetched repositories and displaying the time elapsed since that event.'
+            },
+            'insight-originality': {
+                title: 'Idea Factory (Originality)',
+                description: 'This score represents the proportion of your unique, self-started projects versus projects you have copied (forked) from others.',
+                calculation: 'Calculated as the percentage of non-forked (original) repositories out of the total number of fetched repositories.'
+            },
+            'insight-weight': {
+                title: 'Avg. Project Weight',
+                description: 'This measures the average size of your repositories, giving a rough estimate of the typical complexity or scale of your projects.',
+                calculation: 'Calculated by summing the size (in KB) of all fetched repositories and dividing by the total number of repositories.'
+            }
+        };
+
+        // --- MODAL FUNCTIONS (Insight Info) ---
+        function showInsightInfo(insightId) {
+            const definition = insightDefinitions[insightId];
+            if (!definition) return;
+
+            document.getElementById('modal-title').textContent = definition.title;
+            document.getElementById('modal-description').textContent = definition.description;
+            document.getElementById('modal-calculation').textContent = definition.calculation;
+
+            document.getElementById('info-modal-overlay').style.display = 'flex';
+            lucide.createIcons();
+        }
+
+        function hideInsightInfo() {
+            document.getElementById('info-modal-overlay').style.display = 'none';
+        }
+
+        // --- REPORT MODAL FUNCTIONS ---
+
+        function generateReportData() {
+            if (!userData.login || allRepos.length === 0) return { languages: [], topRepos: [], profile: {} };
+
+            // 1. Languages (Top 5 by count)
+            const languageCounts = {};
+            allRepos.forEach(repo => {
+                if (repo.language) {
+                    languageCounts[repo.language] = (languageCounts[repo.language] || 0) + 1;
+                }
+            });
+            const sortedLanguages = Object.entries(languageCounts)
+                .sort(([, a], [, b]) => b - a)
+                .slice(0, 5) // Top 5 languages
+                .map(([lang, count]) => ({ lang, count }));
+
+            // 2. Top 3 Important Projects (based on Star Count)
+            const topRepos = allRepos
+                .filter(repo => !repo.fork) // Exclude forks for importance
+                .sort((a, b) => b.stargazers_count - a.stargazers_count)
+                .slice(0, 3) // Top 3
+                .map(repo => ({
+                    name: repo.name,
+                    description: repo.description || 'No description.',
+                    stars: repo.stargazers_count,
+                    language: repo.language || 'N/A',
+                    url: repo.html_url
+                }));
+
+            // 3. Profile Info (Company, Location, Bio)
+            const profile = {
+                name: userData.name || userData.login,
+                avatar: userData.avatar_url,
+                company: userData.company || 'Not specified',
+                location: userData.location || 'Not specified',
+                bio: userData.bio || 'No public bio provided.',
+            };
+
+            return { languages: sortedLanguages, topRepos, profile };
+        }
+
+        function openReportModal() {
+            const reportData = generateReportData();
+            const reportBody = document.getElementById('report-body');
+
+            const profile = reportData.profile;
+            const topLanguages = reportData.languages;
+            const topRepos = reportData.topRepos;
+
+            // Template for the Report Body
+            let html = `
+                <header class="text-center mb-8 border-b-4 border-indigo-600 pb-4">
+                    <h1 class="text-4xl font-extrabold text-indigo-600">Developer Cloud Report</h1>
+                    <p class="text-xl text-gray-600 italic mt-1">Generated for ${profile.name} (@${userData.login})</p>
+                </header>
+
+                <!-- Profile and Professional Section -->
+                <section class="mb-8 p-4 border-4 border-gray-300 rounded-xl">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-3 flex items-center">
+                        <i data-lucide="user-check" class="w-6 h-6 mr-2"></i> Profile & Professional Summary
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-lg">
+                        <p class="font-semibold">Company/Institution: <span class="font-normal text-gray-700">${profile.company}</span></p>
+                        <p class="font-semibold">Location: <span class="font-normal text-gray-700">${profile.location}</span></p>
+                        <p class="font-semibold md:col-span-2">Followers: <span class="font-normal text-gray-700">${userData.followers.toLocaleString()}</span></p>
+                        <p class="font-semibold md:col-span-2">Bio: <span class="font-normal text-gray-700 italic">${profile.bio}</span></p>
+                    </div>
+                </section>
+
+                <!-- Language Section -->
+                <section class="mb-8 p-4 border-4 border-gray-300 rounded-xl">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-3 flex items-center">
+                        <i data-lucide="gem" class="w-6 h-6 mr-2"></i> Top Languages (Developer DNA)
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                        ${topLanguages.length > 0 ? topLanguages.map(item => `
+                            <div class="flex justify-between items-center bg-gray-100 p-2 rounded-lg border border-gray-400">
+                                <span class="font-medium">${item.lang}</span>
+                                <span class="font-bold text-indigo-700">${item.count} Repos</span>
+                            </div>
+                        `).join('') : '<p class="text-gray-600 italic">No primary languages found in fetched repositories.</p>'}
+                    </div>
+                </section>
+
+                <!-- Top Projects Section -->
+                <section class="p-4 border-4 border-gray-300 rounded-xl">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-3 flex items-center">
+                        <i data-lucide="star" class="w-6 h-6 mr-2 text-yellow-500 fill-yellow-500"></i> Top 3 Original Projects
+                    </h2>
+                    <div class="space-y-4">
+                        ${topRepos.length > 0 ? topRepos.map((repo, index) => `
+                            <div class="p-3 bg-yellow-50 rounded-lg border border-yellow-400">
+                                <p class="text-xl font-bold text-gray-900 mb-1">${index + 1}. ${repo.name}</p>
+                                <p class="text-sm text-gray-700 italic mb-2">${repo.description}</p>
+                                <div class="flex justify-between text-sm font-semibold">
+                                    <span class="text-gray-800 flex items-center">
+                                        <span class="w-3 h-3 rounded-full mr-1 border border-gray-900" style="background-color: ${getLanguageColor(repo.language)};"></span>
+                                        ${repo.language}
+                                    </span>
+                                    <span class="text-gray-500 flex items-center">
+                                        <i data-lucide="star" class="w-4 h-4 mr-1 text-yellow-500 fill-yellow-500"></i>
+                                        ${repo.stars.toLocaleString()} Stars
+                                    </span>
+                                </div>
+                            </div>
+                        `).join('') : '<p class="text-gray-600 italic">No starred, original projects found.</p>'}
+                    </div>
+                </section>
+                
+                <footer class="text-center mt-8 pt-4 border-t-2 border-gray-200">
+                    <p class="text-sm text-gray-500">Report generated by Repo-Git Reader on ${new Date().toLocaleDateString()}. Data is based on the top ${MAX_REPOS} most recently pushed public repositories.</p>
+                </footer>
+            `;
+
+            reportBody.innerHTML = html;
+            document.getElementById('report-modal-overlay').style.display = 'flex';
+            lucide.createIcons(); // Render icons in the modal
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal-overlay').style.display = 'none';
+        }
+
+        function printReport() {
+            // Triggers the browser's native print/save dialog (Save as PDF option)
+            window.print();
+        }
+
+        // --- PAGINATION FUNCTIONS ---
+        function changePage(delta) {
+            // Adjust the current page
+            currentPage += delta;
+
+            // Re-render the repository list for the new page
+            filterAndRenderRepos();
+
+            // Scroll to the repository list for better UX
+            document.getElementById('repos-list').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function setupPagination(totalCount) {
+            const totalPages = Math.ceil(totalCount / REPOS_PER_PAGE);
+
+            const prevButton = document.getElementById('prev-page');
+            const nextButton = document.getElementById('next-page');
+            const statusSpan = document.getElementById('page-status');
+
+            // Handle invalid page numbers (shouldn't happen with changePage logic, but for safety)
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+
+            // Update status text
+            statusSpan.textContent = `Page ${currentPage} of ${totalPages || 1}`;
+
+            // Disable/Enable buttons
+            prevButton.disabled = currentPage === 1 || totalPages === 0;
+            nextButton.disabled = currentPage === totalPages || totalPages === 0;
+
+            // Hide controls if there is only one page
+            const controls = document.getElementById('pagination-controls');
+            controls.classList.toggle('hidden', totalPages <= 1);
+        }
+
+
+        // --- UTILITY & FETCHING FUNCTIONS ---
+        function parseUsername(input) {
+            input = input.trim();
+            try {
+                const url = new URL(input);
+                if (url.hostname === 'github.com') {
+                    // Split the path and take the first segment after the domain
+                    const pathSegments = url.pathname.split('/').filter(s => s);
+                    return pathSegments.length > 0 ? pathSegments[0] : null;
+                }
+            } catch (e) {
+                // If it's not a valid URL, treat it as a potential username
+                if (input.length > 0) {
+                    return input;
+                }
+            }
+            return null;
+        }
+
+        function displayMessage(text, type = 'info') {
+            const box = document.getElementById('message-box');
+            box.textContent = text;
+            box.className = 'text-center p-4 rounded-xl mb-6 transition duration-300';
+            box.classList.remove('hidden');
+
+            if (type === 'loading') {
+                box.classList.add('bg-blue-100', 'border-4', 'border-blue-500', 'text-blue-800');
+            } else if (type === 'error') {
+                box.classList.add('bg-red-100', 'border-4', 'border-red-500', 'text-red-800');
+            } else { // info
+                box.classList.add('bg-yellow-100', 'border-4', 'border-yellow-500', 'text-yellow-800');
+            }
+        }
+
+        function hideMessage() {
+            document.getElementById('message-box').classList.add('hidden');
+        }
+
+        function toggleDisplay(show) {
+            const displayArea = document.getElementById('display-area');
+            const downloadButton = document.getElementById('download-button');
+            if (show) {
+                displayArea.classList.remove('hidden');
+                downloadButton.classList.remove('hidden');
+            } else {
+                displayArea.classList.add('hidden');
+                downloadButton.classList.add('hidden');
+            }
+        }
+
+        async function fetchData(endpoint) {
+            let attempt = 0;
+            const maxAttempts = 3;
+            while (attempt < maxAttempts) {
+                try {
+                    const response = await fetch(`${API_BASE}${endpoint}`);
+                    if (response.status === 404) {
+                        throw new Error("404: User or repository not found.");
+                    }
+                    if (!response.ok) {
+                        throw new Error(`HTTP Error: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (error) {
+                    attempt++;
+                    if (attempt >= maxAttempts) {
+                        console.error("Fetch failed after multiple retries:", error);
+                        throw error;
+                    }
+                    const delay = Math.pow(2, attempt) * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+
+        async function fetchUserData(username) {
+            return fetchData(`/users/${username}`);
+        }
+
+        async function fetchRepos(username) {
+            // Fetch up to 50 repos (maximum allowed per page for this endpoint)
+            return fetchData(`/users/${username}/repos?sort=pushed&per_page=${MAX_REPOS}`);
+        }
+
+        // --- INSIGHT CALCULATION & RENDERING ---
+        function calculateAndRenderInsights(repos) {
+            if (repos.length === 0) {
+                document.getElementById('insight-dna-value').textContent = 'No Data';
+                document.getElementById('insight-activity-value').textContent = 'N/A';
+                document.getElementById('insight-originality-value').textContent = '0%';
+                document.getElementById('insight-weight-value').textContent = '0 KB';
+                return;
+            }
+
+            // 1. Developer DNA (Top Language)
+            const languageCounts = {};
+            let totalSize = 0;
+            let ownedRepos = 0;
+            let mostRecentPushDate = 0;
+
+            repos.forEach(repo => {
+                // Language Counts and Size
+                if (repo.language) {
+                    languageCounts[repo.language] = (languageCounts[repo.language] || 0) + 1;
+                }
+                totalSize += repo.size;
+
+                // Track the single most recent push date
+                const lastPushDate = new Date(repo.pushed_at).getTime();
+                if (lastPushDate > mostRecentPushDate) {
+                    mostRecentPushDate = lastPushDate;
+                }
+
+                // Check for originality
+                if (!repo.fork) {
+                    ownedRepos++;
+                }
+            });
+
+            // Developer DNA (Most frequent language)
+            const sortedLanguages = Object.entries(languageCounts).sort(([, a], [, b]) => b - a);
+            const topLanguage = sortedLanguages.length > 0 ? sortedLanguages[0][0] : 'Polyglot';
+            document.getElementById('insight-dna-value').textContent = topLanguage;
+
+            // 2. Activity Meter (Days Since MOST RECENT Push)
+            let activityText;
+            if (mostRecentPushDate === 0) {
+                activityText = 'Inactive';
+            } else {
+                const today = new Date().getTime();
+                const diffTime = Math.abs(today - mostRecentPushDate);
+                const mostRecentDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                if (mostRecentDays <= 1) {
+                    activityText = 'High Energy! ⚡';
+                } else if (mostRecentDays <= 30) {
+                    activityText = `${mostRecentDays} Days Ago`;
+                } else {
+                    const avgMonths = Math.round(mostRecentDays / 30);
+                    activityText = `${avgMonths} Months Ago`;
+                }
+            }
+            document.getElementById('insight-activity-value').textContent = activityText;
+
+            // 3. Idea Factory (Originality)
+            const originalityPercent = Math.round((ownedRepos / repos.length) * 100);
+            document.getElementById('insight-originality-value').textContent = `${originalityPercent}% Original`;
+
+            // 4. Average Project Weight
+            const avgWeight = Math.round(totalSize / repos.length);
+            document.getElementById('insight-weight-value').textContent = `${avgWeight} KB`;
+
+            lucide.createIcons(); // Update icons after rendering
+        }
+
+        // Function to populate the language dropdown
+        function populateLanguageFilter(repos) {
+            const filterSelect = document.getElementById('language-filter');
+            filterSelect.innerHTML = '<option value="">-- All Languages --</option>'; // Reset
+
+            const languages = new Set();
+            repos.forEach(repo => {
+                if (repo.language) {
+                    languages.add(repo.language);
+                }
+            });
+
+            // Sort languages alphabetically
+            Array.from(languages).sort().forEach(lang => {
+                const option = document.createElement('option');
+                option.value = lang;
+                option.textContent = lang;
+                filterSelect.appendChild(option);
+            });
+        }
+
+        // Function to filter and render repos based on the selected language and current page
+        function filterAndRenderRepos() {
+            const selectedLanguage = document.getElementById('language-filter').value;
+
+            let filteredRepos = allRepos;
+
+            if (selectedLanguage) {
+                filteredRepos = allRepos.filter(repo => repo.language === selectedLanguage);
+            }
+
+            // --- Pagination Logic ---
+            const startIndex = (currentPage - 1) * REPOS_PER_PAGE;
+            const endIndex = startIndex + REPOS_PER_PAGE;
+            const reposToRender = filteredRepos.slice(startIndex, endIndex);
+
+            // Render the subset and setup pagination controls
+            renderRepos(reposToRender, filteredRepos.length);
+            setupPagination(filteredRepos.length);
+        }
+
+
+        // --- REPO RENDERING FUNCTIONS ---
+        function renderProfile(data) {
+            userData = data; // Store global user data
+            document.getElementById('avatar').src = data.avatar_url;
+            document.getElementById('user-name').textContent = data.name || data.login;
+            document.getElementById('user-bio').textContent = data.bio || "This user is too busy coding to write a bio! 🚀";
+            document.getElementById('followers').innerHTML =
+                `<i data-lucide="users" class="inline-block w-4 h-4"></i> ${data.followers.toLocaleString()} Followers`;
+            document.getElementById('public-repos').innerHTML =
+                `<i data-lucide="folder-open" class="inline-block w-4 h-4"></i> ${data.public_repos.toLocaleString()} Repos`;
+
+            // Re-render Lucide icons
+            lucide.createIcons();
+        }
+
+        function renderRepos(repos, totalCount) {
+            const listContainer = document.getElementById('repos-list');
+            listContainer.innerHTML = '';
+
+            document.getElementById('repo-count').textContent = totalCount;
+
+            if (repos.length === 0 && totalCount > 0) {
+                // This happens if the user navigates past the last page
+                listContainer.innerHTML = `<p class="text-center md:col-span-2 text-xl text-gray-600">No repositories found on page ${currentPage}.</p>`;
+                currentPage = Math.ceil(totalCount / REPOS_PER_PAGE); // Go back to the last valid page
+                filterAndRenderRepos();
+                return;
+            } else if (totalCount === 0) {
+                // No repos at all
+                listContainer.innerHTML = '<p class="text-center md:col-span-2 text-xl text-gray-600">No public repositories match the criteria. 🤫</p>';
+                return;
+            }
+
+            repos.forEach(repo => {
+                const languageColor = getLanguageColor(repo.language);
+
+                const cardHtml = `
+                    <a href="${repo.html_url}" target="_blank" rel="noopener noreferrer" 
+                       class="repo-card block bg-yellow-100 p-4 rounded-2xl border-4 border-gray-900 cartoon-shadow hover:bg-yellow-200">
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="text-xl font-bold text-gray-900 truncate">${repo.name}</h4>
+                            <span class="text-sm text-gray-600 flex-shrink-0 ml-2">
+                                <i data-lucide="star" class="inline-block w-4 h-4 mr-1 text-yellow-500 fill-yellow-500"></i>
+                                ${repo.stargazers_count.toLocaleString()}
+                            </span>
+                        </div>
+                        <p class="text-gray-700 text-sm mb-3">${repo.description || 'No description.'}</p>
+                        
+                        <div class="flex items-center space-x-4 text-xs font-semibold mt-2">
+                            <span class="flex items-center text-gray-800">
+                                <span class="w-3 h-3 rounded-full mr-1 border border-gray-900" style="background-color: ${languageColor};"></span>
+                                ${repo.language || 'N/A'}
+                            </span>
+                            <span class="text-gray-500">
+                                Last Push: ${new Date(repo.pushed_at).toLocaleDateString()}
+                            </span>
+                        </div>
+                    </a>
+                `;
+                listContainer.innerHTML += cardHtml;
+            });
+
+            // Re-render Lucide icons
+            lucide.createIcons();
+        }
+
+        // Simple color mapping for common languages
+        function getLanguageColor(language) {
+            switch (language) {
+                case 'JavaScript': return '#f1e05a';
+                case 'Python': return '#3572A5';
+                case 'HTML': return '#e34c26';
+                case 'CSS': return '#563d7c';
+                case 'TypeScript': return '#2b7489';
+                case 'Java': return '#b07219';
+                case 'C#': return '#178600';
+                case 'C++': return '#f34b7d';
+                case 'Shell': return '#89e051';
+                default: return '#cccccc'; // Default grey for unknown
+            }
+        }
+
+
+        // --- MAIN APPLICATION LOGIC ---
+        document.getElementById('fetch-button').addEventListener('click', async () => {
+            const input = document.getElementById('github-input').value;
+            const username = parseUsername(input);
+
+            if (!username) {
+                displayMessage("Please enter a valid GitHub username or profile URL!", 'error');
+                toggleDisplay(false);
+                return;
+            }
+
+            // Show loading state
+            toggleDisplay(false);
+            displayMessage(`Downloading data for @${username}... Calculating insights! 🧠`, 'loading');
+
+            try {
+                // Fetch Data Concurrently
+                const [user, repoData] = await Promise.all([
+                    fetchUserData(username),
+                    fetchRepos(username)
+                ]);
+
+                // Reset state for new data
+                allRepos = repoData;
+                userData = user; // Set global user data
+                currentPage = 1;
+
+                // Update UI
+                renderProfile(userData);
+                calculateAndRenderInsights(allRepos); // Insights calculated over the larger set
+                populateLanguageFilter(allRepos); // Populate filter based on all repos
+                filterAndRenderRepos(); // Initial render (shows page 1)
+
+                // Add or update the listener for the language filter after data is ready
+                document.getElementById('language-filter').onchange = () => {
+                    currentPage = 1; // Reset page when filter changes
+                    filterAndRenderRepos();
+                };
+
+                hideMessage();
+                toggleDisplay(true); // Show display area and download button
+
+            } catch (e) {
+                console.error("Application Error:", e.message);
+                displayMessage(`Error fetching data: ${e.message}. Double-check the username/link!`, 'error');
+                toggleDisplay(false);
+            }
+        });
+
+        // Initializeing icons on load
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
